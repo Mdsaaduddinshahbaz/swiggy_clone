@@ -1,7 +1,7 @@
 // Socket connects ONCE, the first time this script loads, and stays alive
 // across all SPA navigation (this script tag is only ever injected once —
 // see spa-router.js's ensureScriptLoaded).
-const socket = io("https://general-online.onrender.com");
+const socket = io();
 
 function escapeOrderHtml(str) {
     return String(str ?? "").replace(/[&<>"']/g, (c) => ({

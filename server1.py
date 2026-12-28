@@ -118,7 +118,7 @@ def login_required(f):
             elif (request.endpoint == "sellerTemplate"):
                 return redirect(url_for("login", role="seller"))
             else:
-                return jsonify({"success": False, "message": "Token is missing or unauthorized access"}), 401
+                return jsonify({"success": False, "message": "Token is missing or unauthorized access","token": token}), 401
 
         try:
             payload = jwt.decode(
