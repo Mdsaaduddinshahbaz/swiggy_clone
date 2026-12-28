@@ -1,7 +1,7 @@
 // Socket connects ONCE, the first time this script loads, and stays alive
 // across all SPA navigation (this script tag is only ever injected once —
 // see spa-router.js's ensureScriptLoaded).
-const socket = io();
+const socket = io({ transports: ["websocket"] });
 
 function escapeOrderHtml(str) {
     return String(str ?? "").replace(/[&<>"']/g, (c) => ({
@@ -133,11 +133,19 @@ async function refreshOrdersView() {
     if (!userId || !list) return;
     await loadOrders(userId, { background: true });
 }
+let missedUpdates = false;
+
+socket.on("disconnect", (reason) => {
+    // only refetch after unexpected drops, not when we disconnect on purpose
+    missedUpdates = reason !== "io client disconnect";
+});
 
 socket.on("connect", () => {
-    console.log("Connected:", socket.id);
     const uid = window.APP_USER_ID || window.location.pathname.split("/").pop();
     socket.emit("join_user_room", { user_id: uid });
+
+    if (missedUpdates) refreshOrdersView();
+    missedUpdates = false;
 });
 
 socket.on("order_status_updated", (data) => {
@@ -1110,5 +1118,10 @@ function initOrdersPage() {
 initOrdersPage();
 // ...and re-run every time the SPA router swaps Orders back into view
 document.addEventListener("spa:pageload", (e) => {
-    if (e.detail.page === "orders") initOrdersPage();
+    if (e.detail.page === "orders") {
+        socket.connect();
+        initOrdersPage();
+    } else {
+        socket.disconnect();
+    }
 });

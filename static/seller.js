@@ -317,7 +317,7 @@ const type = "seller";
 console.log(resId, resname, type);
 
 // ONE socket for the whole page (orders + store-status toggle share it)
-const socket = io();
+const socket = io({ transports: ["websocket"] });
 window.socket = socket;
 
 function escapeSellerHtml(str) {

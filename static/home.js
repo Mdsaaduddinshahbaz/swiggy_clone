@@ -1192,7 +1192,7 @@ function getStoreSocket() {
     if (window.socket && typeof window.socket.on === "function") {
         storeSocket = window.socket;
     } else if (typeof io === "function") {
-        storeSocket = io();
+        storeSocket = window.socket = io(window.location.origin, {transports: ["websocket"]})
     } else {
         console.warn("socket.io client not loaded — store status will only update on refresh");
         return null;
@@ -1215,15 +1215,15 @@ function getStoreSocket() {
 }
 
 function watchStores(ids) {
-    const socket = getStoreSocket();
-    ids.forEach(id => {
-        id = String(id);
-        const isNew = !watchedStores.has(id);
-        watchedStores.add(id);
-        if (isNew && socket && socket.connected) {
-            socket.emit("watch_store", { res_id: id });
-        }
-    });
+    // const socket = getStoreSocket();
+    // ids.forEach(id => {
+    //     id = String(id);
+    //     const isNew = !watchedStores.has(id);
+    //     watchedStores.add(id);
+    //     if (isNew && socket && socket.connected) {
+    //         socket.emit("watch_store", { res_id: id });
+    //     }
+    // });
 }
 
 function patchCachedRestaurant(resId, online) {
@@ -1319,10 +1319,12 @@ async function resyncStoreStatuses() {
     }
 }
 
+let lastResync = Date.now();
 document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) resyncStoreStatuses();
+    if (document.hidden || Date.now() - lastResync < 30000) return;
+    lastResync = Date.now();
+    resyncStoreStatuses();
 });
-
 async function readJsonSafe(response) {
     try { return await response.json(); } catch (e) { return null; }
 }
